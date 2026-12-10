@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Quản lý nhiệm vụ">
-<title>Quản lý nhiệm vụ Phòng VH-XH</title>
+<title>Quản lý nhiệm vụ Phòng VH-XH – V2</title>
 <style>
 :root{
   --bg:#f4f6fa;--surface:#fff;--surface2:#f8fafc;--line:#e4e8f0;--text:#1b2433;--muted:#667085;
@@ -465,7 +465,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--neon);box-shadow:0 0 
   <main>
     <header class="top">
       <button class="icon-btn" id="menuBtn" data-act="menu"><svg class="i"><use href="#i-menu"/></svg></button>
-      <h2 id="ptitle"></h2><div class="sp"></div><span class="pill" id="syncPill"></span>
+      <h2 id="ptitle"></h2><div class="sp"></div>
       <button class="icon-btn" data-act="theme" title="Giao diện sáng/tối"><svg class="i"><use href="#i-moon"/></svg></button>
       <button class="icon-btn" data-act="bell" title="Thông báo"><svg class="i"><use href="#i-bell"/></svg><span class="dot hide" id="bellDot"></span></button>
     </header>
@@ -501,9 +501,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--neon);box-shadow:0 0 
 <symbol id="i-org" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></symbol>
 </defs></svg>
 
-<div id="boot" style="position:fixed;inset:0;background:var(--bg);z-index:300;display:grid;place-items:center;color:var(--muted);font-weight:600">Đang kết nối cơ sở dữ liệu…</div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
 /* ============ UTIL ============ */
@@ -630,7 +627,7 @@ function seedDB(){
 }
 
 /* ============ STORE ============ */
-const KEY="pvhx_taskapp_v1", SKEY="pvhx_session_v1";
+const KEY="pvhx_taskapp_v2_local", SKEY="pvhx_session_v2_local";
 const FB={ready:false,db:null,last:{users:{},tasks:{},notes:{},logs:{},settings:""},timer:null};
 let DB; try{DB=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){DB=null}
 if(!DB||!DB.users) DB=seedDB();
@@ -649,7 +646,7 @@ function normalize(){
   DB.logs.forEach(l=>{if(!l.id)l.id=uid()});DB.notes.forEach(n=>{if(!n.id)n.id=uid()});
 }
 normalize();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}if(FB.ready)schedulePush()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
 
 const S={calDay:null,dirty:false,me:null,route:"dashboard",period:"quarter",view:"list",fStatus:"",fPrio:"",fUser:"",q:"",calMonth:today().slice(0,7),teamView:"cards",perfUser:null,dropOpen:false,logQ:""};
@@ -1270,81 +1267,15 @@ document.addEventListener("pointerdown",e=>{
 $("#loginForm").addEventListener("submit",login);
 window.addEventListener("hashchange",()=>{const r=location.hash.slice(1);if(S.me&&r&&r!==S.route&&TITLES[r]){S.route=r;render()}});
 
-/* ============ FIREBASE SYNC ============ */
-const FBCFG={apiKey:"AIzaSyAaUA_XL6ND1zq5gYyOJTcJFQ0_9XMnjl0",authDomain:"qlnvubkt.firebaseapp.com",projectId:"qlnvubkt",storageBucket:"qlnvubkt.firebasestorage.app",messagingSenderId:"150609873636",appId:"1:150609873636:web:551c2329facb5d33b9faf1",measurementId:"G-G9EX8SEW2J"};
-const js=x=>JSON.stringify(x);
-function setSync(st){
-  const m={on:["Đã đồng bộ","var(--done)"],conn:["Đang kết nối…","var(--warn)"],off:["Ngoại tuyến (lưu trên máy)","var(--muted)"],err:["Lỗi đồng bộ","var(--over)"],push:["Đang lưu…","var(--warn)"]}[st];
-  const e=$("#syncPill");if(e){e.innerHTML=`<i style="font-style:normal">●</i><span class="ptxt"> ${m[0]}</span>`;e.title=m[0];e.style.setProperty("--c",m[1])}FB.state=st;
-}
-function schedulePush(){clearTimeout(FB.timer);FB.timer=setTimeout(()=>pushDiff().catch(()=>{}),60)}
-function flush(){clearTimeout(FB.timer);return FB.ready?pushDiff().catch(()=>{}):Promise.resolve()}
-async function pushDiff(){
-  if(!FB.ready)return;
-  const ops=[],col=n=>FB.db.collection(n);
-  for(const c of ["users","tasks","notes","logs"]){
-    const cur={};DB[c].forEach(x=>cur[x.id]=x);
-    for(const id in cur){const t=js(cur[id]);if(FB.last[c][id]!==t){ops.push(["set",col(c).doc(id),JSON.parse(t)]);FB.last[c][id]=t}}
-    if(c==="users"||c==="tasks")for(const id in FB.last[c])if(!cur[id]){ops.push(["del",col(c).doc(id)]);delete FB.last[c][id]}
-  }
-  const st=js(DB.settings);if(FB.last.settings!==st){ops.push(["set",col("meta").doc("settings"),{data:JSON.parse(st)}]);FB.last.settings=st}
-  if(!ops.length)return;
-  setSync("push");
-  try{
-    for(let i=0;i<ops.length;i+=400){
-      const b=FB.db.batch();ops.slice(i,i+400).forEach(([k,r,d])=>k==="set"?b.set(r,d):b.delete(r));await b.commit();
-    }
-    setSync("on");
-  }catch(e){console.error(e);setSync("err");throw e}
-}
-function afterRemote(c){
-  if(c==="users"){
-    if(ensureAdmin()){saveLocal();schedulePush()}
-    if(S.me){const n=U(S.me.id);if(!n||!n.active){S.me=null;localStorage.removeItem(SKEY);showLogin();return}S.me=n}
-  }
-  saveLocal();
-  if(!$("#login").classList.contains("hide")){applySettings();fillChips();return}
-  if(!S.me)return;
-  if($("#modalRoot").innerHTML){S.dirty=true;return}
-  const ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#page")&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.id!=="fq")return;
-  render();if(S.dropOpen)renderDrop();
-}
-function connect(){
-  return new Promise(async resolve=>{
-    if(typeof firebase==="undefined"){setSync("off");return resolve()}
-    try{firebase.initializeApp(FBCFG);FB.db=firebase.firestore()}catch(e){console.error(e);setSync("off");return resolve()}
-    setSync("conn");
-    try{
-      const col=n=>FB.db.collection(n),initRef=col("meta").doc("init");
-      const init=await initRef.get();
-      if(!init.exists){FB.ready=true;await pushDiff();await initRef.set({at:Date.now()})}
-      FB.ready=true;
-      const need=new Set(["users","tasks","settings"]);
-      const mark=k=>{need.delete(k);if(!need.size)resolve()};
-      const err=e=>{console.error(e);setSync("err");resolve()};
-      const sortBy={users:(a,b)=>a.ord-b.ord,tasks:(a,b)=>a.code.localeCompare(b.code),notes:(a,b)=>b.at.localeCompare(a.at),logs:(a,b)=>b.at.localeCompare(a.at)};
-      const q={users:col("users"),tasks:col("tasks"),notes:col("notes").orderBy("at","desc").limit(500),logs:col("logs").orderBy("at","desc").limit(300)};
-      for(const c of ["users","tasks","notes","logs"]){
-        q[c].onSnapshot(snap=>{
-          const arr=snap.docs.map(d=>d.data()).sort(sortBy[c]);
-          FB.last[c]={};arr.forEach(x=>FB.last[c][x.id]=js(x));
-          DB[c]=arr;setSync("on");afterRemote(c);mark(c);
-        },err);
-      }
-      col("meta").doc("settings").onSnapshot(d=>{
-        if(d.exists){DB.settings=Object.assign({},DEF_SET,d.data().data);FB.last.settings=js(DB.settings);saveLocal();applySettings();if(S.me&&!$("#modalRoot").innerHTML)renderShell()}
-        mark("settings");
-      },err);
-    }catch(e){console.error(e);FB.ready=false;setSync("err");resolve()}
-  });
-}
+/* V2: lưu dữ liệu cục bộ trên trình duyệt, không dùng Firebase */
+const setSync=()=>{};
+const flush=()=>Promise.resolve();
+function afterRemote(){}
 
 /* ============ BOOT ============ */
 function startApp(){
-  $("#boot").remove();
   const sid=(()=>{try{return localStorage.getItem(SKEY)}catch(e){return null}})();
   if(sid&&U(sid)&&U(sid).active){S.me=U(sid);boot()}else showLogin();
-  setSync(FB.state||"off");
 }
 function boot(){
   $("#login").classList.add("hide");$("#app").classList.remove("hide");
@@ -1353,7 +1284,7 @@ function boot(){
   render();
 }
 try{const th=localStorage.getItem("pvhx_theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
-Promise.race([connect(),new Promise(r=>setTimeout(r,9000))]).then(startApp);
+startApp();
 </script>
 </body>
 </html>
