@@ -298,7 +298,9 @@ aside{padding-top:calc(18px + env(safe-area-inset-top));overflow-y:auto}
 .btn:hover svg.i{transform:scale(1.18) rotate(-6deg)}
 .icon-btn:hover svg.i{animation:wiggle .5s ease}
 @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}60%{transform:rotate(10deg)}}
-.icon-btn .dot{animation:pulse 2s infinite}
+.icon-btn{overflow:visible;clip-path:none}
+.icon-btn .rip{display:none}
+.icon-btn .dot{z-index:2;top:-6px;right:-6px;min-width:19px;height:19px;font-size:11px;font-weight:700;line-height:1;border:2px solid var(--surface);box-sizing:content-box;animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--over) 55%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
 /* ripple */
 .rip{position:absolute;border-radius:50%;pointer-events:none;z-index:0;background:rgba(255,255,255,.55);transform:scale(0);animation:rip .6s ease-out forwards}
@@ -417,6 +419,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--neon);box-shadow:0 0 
   .o1,.o2,.o3{opacity:.4}
 }
 @media (prefers-reduced-motion:reduce){.orb,.lg-card::before{animation:none!important}}
+
+/* ===== meetings ===== */
+.mc{display:flex;gap:14px;cursor:pointer;padding:14px;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s}
+.mc:hover{transform:translateY(-3px);border-color:var(--neon,var(--brand2));box-shadow:0 0 0 1px var(--neon,var(--brand2)),0 10px 24px rgba(16,24,40,.14)}
+.mc-d{flex:none;width:58px;height:66px;border-radius:12px;background:linear-gradient(160deg,var(--brand2),var(--brand));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 40%,transparent)}
+.mc-d b{font-size:24px;line-height:1}.mc-d span{font-size:11px;opacity:.85;margin-top:3px;font-weight:600}
+.mc-b{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.mc-t{font-size:14.5px;line-height:1.3}.mc-m{font-size:12.5px;color:var(--muted)}
+.mc-f{display:flex;align-items:center;margin:4px 0 2px;padding-left:2px}
+.mc-f .av{width:26px;height:26px;font-size:10px;border:2px solid var(--surface)}
+#printArea{display:none}
+body.printing #app,body.printing #login,body.printing #modalRoot,body.printing #boot,body.printing .toast{display:none!important}
+body.printing #printArea{display:block;background:#fff;padding:20px}
+body.printing{background:#fff}
+@media (max-width:640px){.arow{grid-template-columns:1fr!important}}
 @media print{aside,.top,.toolbar,.pagehead .btn,.no-print{display:none!important}#app{display:block}.page{padding:0}body{background:#fff}}
 </style>
 </head>
@@ -498,6 +515,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--neon);box-shadow:0 0 
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-meet" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
 <symbol id="i-org" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></symbol>
 </defs></svg>
 
@@ -640,6 +658,7 @@ function ensureAdmin(){
   return false;
 }
 function normalize(){
+  if(!Array.isArray(DB.meetings))DB.meetings=seedMeetings();
   DB.settings=Object.assign({},DEF_SET,DB.settings||{});
   DB.users.forEach((u,i)=>{if(u.ord===undefined)u.ord=u.role==="admin"?-1:i});
   ensureAdmin();
@@ -651,7 +670,7 @@ normalize();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
 
-const S={calDay:null,dirty:false,me:null,route:"dashboard",period:"quarter",view:"list",fStatus:"",fPrio:"",fUser:"",q:"",calMonth:today().slice(0,7),teamView:"cards",perfUser:null,dropOpen:false,logQ:""};
+const S={mq:"",mStatus:"",mType:"",mMonth:"",calDay:null,dirty:false,me:null,route:"dashboard",period:"quarter",view:"list",fStatus:"",fPrio:"",fUser:"",q:"",calMonth:today().slice(0,7),teamView:"cards",perfUser:null,dropOpen:false,logQ:""};
 const U=id=>DB.users.find(u=>u.id===id);
 const T=id=>DB.tasks.find(t=>t.id===id);
 const isLead=u=>u&&["head","deputy","admin"].includes(u.role);
@@ -791,13 +810,13 @@ function showLogin(){
 /* ============ NAV / ROUTER ============ */
 const NAV=()=>{
   const lead=isLead(S.me);
-  const items=[["dashboard","dash","Tổng quan"],["tasks","tasks",lead?"Quản lý nhiệm vụ":"Việc của tôi"],["calendar","cal","Lịch công việc"],["team","team",lead?"Nhân sự & phân công":"Phân công nhiệm vụ"]];
-  if(lead)items.push(["performance","perf","Đánh giá hiệu suất"]);
+  const items=[["dashboard","dash","Tổng quan"],["tasks","tasks",lead?"Quản lý nhiệm vụ":"Việc của tôi"],["meetings","meet","Nội dung cuộc họp"],["calendar","cal","Lịch công việc"],["team","team",lead?"Nhân sự & phân công":"Phân công nhiệm vụ"]];
+  if(lead)items.push(["performance","perf","Đánh giá hiệu suất-KPIs"]);
   if(isAdmin(S.me))items.push(["admin","org","Quản trị nội dung"]);
   items.push(["settings","set","Tài khoản & hệ thống"]);
   return items;
 };
-const TITLES={dashboard:"Tổng quan",tasks:"Nhiệm vụ",calendar:"Lịch công việc",team:"Nhân sự & phân công nhiệm vụ",performance:"Đánh giá hiệu suất",admin:"Quản trị nội dung",settings:"Tài khoản & hệ thống"};
+const TITLES={dashboard:"Tổng quan",meetings:"Nội dung cuộc họp",tasks:"Nhiệm vụ",calendar:"Lịch công việc",team:"Nhân sự & phân công nhiệm vụ",performance:"Đánh giá hiệu suất-KPIs",admin:"Quản trị nội dung",settings:"Tài khoản & hệ thống"};
 function applySettings(){
   const c=DB.settings;document.title=c.appName+" – "+c.orgName;
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
@@ -818,7 +837,7 @@ function render(){
   if(!S.me)return;
   if(!NAV().some(n=>n[0]===S.route))S.route="dashboard";
   renderShell();
-  const pg={dashboard:pgDashboard,tasks:pgTasks,calendar:pgCalendar,team:pgTeam,performance:pgPerf,admin:pgAdmin,settings:pgSettings}[S.route];
+  const pg={dashboard:pgDashboard,tasks:pgTasks,calendar:pgCalendar,team:pgTeam,performance:pgPerf,meetings:pgMeetings,admin:pgAdmin,settings:pgSettings}[S.route];
   $("#page").innerHTML=pg();labelTables($("#page"));
   if(S.route==="tasks")bindKanban();
 }
@@ -1128,7 +1147,7 @@ function pgPerf(){
   const avg=act.length?Math.round(sum(act.map(r=>r.p.score))/act.length):null;
   const dist={"Hoàn thành xuất sắc":0,"Hoàn thành tốt":0,"Hoàn thành":0,"Chưa hoàn thành":0};act.forEach(r=>dist[r.p.rank]++);
   const dc=["var(--done)","var(--doing)","var(--warn)","var(--over)"];
-  let h=`<div class="pagehead"><h1>Đánh giá hiệu suất công chức</h1><div class="sp"></div>${periodBar()}<button class="btn" data-act="exportperf">${icon("dl")}Xuất Excel</button><button class="btn" onclick="window.print()">In báo cáo</button></div>
+  let h=`<div class="pagehead"><h1>Đánh giá hiệu suất-KPIs</h1><div class="sp"></div>${periodBar()}<button class="btn" data-act="exportperf">${icon("dl")}Xuất Excel</button><button class="btn" onclick="window.print()">In báo cáo</button></div>
   <div class="grid g3"><div class="card" style="text-align:center"><h3>Điểm trung bình Phòng</h3><div style="display:flex;justify-content:center">${ringScore(avg,130)}</div><small style="color:var(--muted)">${act.length} người có dữ liệu · ${PERIODS[S.period]}</small></div>
    <div class="card"><h3>Phân loại xếp hạng</h3><div style="display:flex;justify-content:center">${donut(Object.entries(dist).map(([l,v],i)=>({l,v,c:dc[i]})),150,act.length,"người")}</div><div class="legend">${Object.entries(dist).map(([l,v],i)=>`<span><i style="background:${dc[i]}"></i>${l} (${v})</span>`).join("")}</div></div>
    <div class="card"><h3>Công thức chấm điểm</h3><div style="font-size:13px;line-height:1.7">• <b>40%</b> Tỷ lệ hoàn thành (theo trọng số)<br>• <b>30%</b> Tỷ lệ nộp đúng hạn<br>• <b>30%</b> Chất lượng (sao lãnh đạo chấm)<br>• Trừ <b>5 điểm</b>/việc đang quá hạn (tối đa 20)<hr style="border:0;border-top:1px solid var(--line)">≥90 Xuất sắc · ≥75 Tốt · ≥60 Hoàn thành · &lt;60 Chưa hoàn thành</div></div></div>
@@ -1163,6 +1182,196 @@ function pgAdmin(){
    <td style="white-space:nowrap"><button class="btn sm" data-act="edituser" data-u="${u.id}">Sửa</button> <button class="btn sm" data-act="resetpw" data-u="${u.id}">Đặt lại MK</button> ${u.id!==S.me.id?`<button class="btn sm" data-act="lockuser" data-u="${u.id}">${u.active?"Khóa":"Mở khóa"}</button> <button class="btn sm danger" data-act="deluser" data-u="${u.id}">Xóa</button>`:""}</td></tr>`).join("")}
   </tbody></table></div></div>`;
 }
+
+/* ============ MEETINGS (Nội dung cuộc họp) ============ */
+const MTYPE={weekly:"Giao ban tuần",monthly:"Giao ban tháng",topic:"Họp chuyên đề",urgent:"Họp đột xuất",other:"Khác"};
+const MSTAT={planned:{l:"Dự kiến",c:"var(--doing)"},done:{l:"Đã họp",c:"var(--done)"},cancelled:{l:"Đã hủy",c:"var(--paused)"}};
+const ATT={invited:["Chưa điểm danh","var(--muted)"],present:["Có mặt","var(--done)"],excused:["Vắng có phép","var(--warn)"],absent:["Vắng","var(--over)"]};
+const mbadge=k=>`<span class="badge" style="--c:${MSTAT[k].c}">${MSTAT[k].l}</span>`;
+const abadge=k=>`<span class="badge" style="--c:${ATT[k][1]}">${ATT[k][0]}</span>`;
+const M=id=>(DB.meetings||[]).find(m=>m.id===id);
+const canEditM=m=>isLead(S.me)||m.secretaryId===S.me.id||m.createdBy===S.me.id;
+const myMeets=()=>(DB.meetings||[]).filter(m=>isLead(S.me)||m.chairId===S.me.id||m.secretaryId===S.me.id||m.attendees.some(a=>a.uid===S.me.id));
+const mTime=m=>`${m.start||"--:--"}${m.end?" – "+m.end:""}`;
+function seedMeetings(){
+  const T0=today(),mk=(n,title,type,off,st,start,end,place,agenda,content,concl,actions,att)=>({id:uid(),code:"CH-"+String(n).padStart(4,"0"),title,type,date:addDays(T0,off),start,end,place,chairId:"u_nho",secretaryId:"u_luyen",
+    attendees:["u_nho","u_hoa","u_dien","u_tam","u_ngocv","u_luyen","u_kngoc","u_ngan","u_phuoc","u_trang","u_ly","u_suong"].map((u,i)=>({uid:u,status:st==="done"?(i===5?"excused":i===8?"absent":"present"):"invited"})),
+    agenda:agenda.map(t=>({id:uid(),text:t})),content,conclusion:concl,actions:actions.map(a=>({id:uid(),text:a[0],assigneeId:a[1],due:addDays(T0,off+a[2]),priority:a[3]||"mid",taskId:null})),link:"",status:st,createdBy:"u_nho",createdAt:addDays(T0,off-3)+" 08:00"});
+  return [
+    mk(1,"Họp giao ban tháng 11/2026","monthly",-12,"done","08:00","10:30","Phòng họp tầng 2",["Báo cáo kết quả công tác tháng 11","Thảo luận tiến độ quyết toán ngân sách 2026","Triển khai kế hoạch Tết Nguyên đán 2027","Ý kiến khác"],
+      "1. Đ/c Ly báo cáo tổng hợp kết quả công tác tháng 11: hoàn thành 85% nhiệm vụ, còn 3 việc chậm tiến độ.\n2. Đ/c Luyến báo cáo tiến độ quyết toán ngân sách, đang chờ số liệu từ Trạm Y tế.\n3. Các đ/c trao đổi về kế hoạch kiểm tra ATTP và tổ chức Lễ hội mừng Xuân 2027.",
+      "- Các nhân sự có nhiệm vụ chậm phải hoàn thành trước ngày 25/11.\n- Lập kế hoạch chi tiết kiểm tra an toàn thực phẩm dịp Tết.\n- Hoàn thành quyết toán ngân sách đúng hạn.",
+      [["Hoàn thành quyết toán ngân sách năm 2026","u_luyen",8,"urgent"],["Lập kế hoạch kiểm tra ATTP dịp Tết","u_kngoc",10,"high"],["Xây dựng kịch bản Lễ hội mừng Xuân 2027","u_phuoc",14,"high"]]),
+    mk(2,"Họp giao ban tuần – triển khai công tác cuối năm","weekly",1,"planned","14:00","16:00","Phòng họp tầng 2",["Rà soát nhiệm vụ còn tồn","Phân công công tác bình xét thi đua, khen thưởng","Chuẩn bị báo cáo cải cách hành chính"],"","",[]),
+    mk(3,"Họp chuyên đề chuyển đổi số năm 2027","topic",7,"planned","08:30","11:00","Phòng họp UBND xã",["Đánh giá kết quả chuyển đổi số 2026","Kế hoạch 2027","Đào tạo kỹ năng số cho CBCC"],"","",[])
+  ];
+}
+
+/* ---- list page ---- */
+function pgMeetings(){
+  const all=myMeets(),q=norm(S.mq||"");
+  let l=all.slice();
+  if(S.mStatus)l=l.filter(m=>m.status===S.mStatus);
+  if(S.mType)l=l.filter(m=>m.type===S.mType);
+  if(S.mMonth)l=l.filter(m=>m.date.startsWith(S.mMonth));
+  if(q)l=l.filter(m=>norm(m.title+m.place+m.code+m.content+m.conclusion).includes(q));
+  const up=l.filter(m=>m.status==="planned").sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const past=l.filter(m=>m.status!=="planned").sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
+  const months=[...new Set(all.map(m=>m.date.slice(0,7)))].sort().reverse();
+  const nUp=all.filter(m=>m.status==="planned"&&m.date>=today()).length,nDone=all.filter(m=>m.status==="done").length,nAct=sum(all.map(m=>m.actions.filter(a=>a.taskId).length));
+  const sel=(id,opts,val)=>`<select id="${id}">${opts.map(([v,t])=>`<option value="${v}" ${val===v?"selected":""}>${t}</option>`).join("")}</select>`;
+  const kp=(l,v,c)=>`<div class="card kpi" style="--c:${c};cursor:default"><small>${l}</small><b>${v}</b></div>`;
+  return `<div class="pagehead"><h1>Nội dung cuộc họp</h1><div class="sp"></div>
+    <button class="btn" data-act="mexport">${icon("dl")}Xuất Excel</button>${isLead(S.me)?`<button class="btn pri" data-act="newmeet">${icon("plus")}Tạo cuộc họp</button>`:""}</div>
+  <div class="grid g3" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">${kp("Tổng số cuộc họp",all.length,"var(--brand)")}${kp("Sắp diễn ra",nUp,"var(--doing)")}${kp("Đã họp",nDone,"var(--done)")}${kp("Nhiệm vụ giao từ cuộc họp",nAct,"var(--review)")}</div>
+  <div class="toolbar"><input type="search" id="mq" placeholder="Tìm theo tên, nội dung, kết luận, địa điểm…" value="${esc(S.mq||"")}">
+   ${sel("mst",[["","Mọi trạng thái"],...Object.entries(MSTAT).map(([k,v])=>[k,v.l])],S.mStatus||"")}
+   ${sel("mty",[["","Mọi loại họp"],...Object.entries(MTYPE)],S.mType||"")}
+   ${sel("mmo",[["","Mọi tháng"],...months.map(m=>[m,"Tháng "+m.slice(5)+"/"+m.slice(0,4)])],S.mMonth||"")}
+   ${(S.mStatus||S.mType||S.mMonth||S.mq)?`<button class="btn sm ghost" data-act="mclear">Xóa lọc</button>`:""}</div>
+  <h3 style="margin:6px 0 10px">📅 Sắp diễn ra <span style="color:var(--muted);font-weight:400">(${up.length})</span></h3>
+  <div class="grid g2" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${up.map(mcard).join("")||'<div class="empty card" style="grid-column:1/-1">Chưa có cuộc họp sắp tới</div>'}</div>
+  <h3 style="margin:22px 0 10px">🗂 Đã diễn ra / đã hủy <span style="color:var(--muted);font-weight:400">(${past.length})</span></h3>
+  <div class="grid g2" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${past.map(mcard).join("")||'<div class="empty card" style="grid-column:1/-1">Chưa có cuộc họp nào</div>'}</div>`;
+}
+function mcard(m){
+  const d=parse(m.date),late=m.status==="planned"&&m.date<today(),ch=U(m.chairId),pres=m.attendees.filter(a=>a.status==="present").length;
+  return `<div class="card mc" data-act="openmeet" data-id="${m.id}">
+    <div class="mc-d"><b>${pad(d.getDate())}</b><span>Th${d.getMonth()+1}</span></div>
+    <div class="mc-b"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><small style="color:var(--muted)">${m.code} · ${MTYPE[m.type]}</small>${mbadge(m.status)}${late?`<span class="badge" style="--c:var(--over)">Quá ngày – chưa cập nhật</span>`:""}</div>
+    <b class="mc-t">${esc(m.title)}</b>
+    <div class="mc-m">🕐 ${mTime(m)} · 📍 ${esc(m.place||"—")}</div>
+    <div class="mc-f"><span style="display:flex">${m.attendees.slice(0,5).map(a=>`<span style="margin-right:-8px">${avatar(U(a.uid))}</span>`).join("")}${m.attendees.length>5?`<span class="av" style="background:var(--muted);margin-left:2px">+${m.attendees.length-5}</span>`:""}</span>
+    <small style="color:var(--muted);margin-left:14px">${m.status==="done"?`${pres}/${m.attendees.length} có mặt`:`${m.attendees.length} người dự`} · ${m.actions.length} việc giao</small></div>
+    <small style="color:var(--muted)">Chủ trì: ${esc(shortName(ch?.name||"—"))}</small></div></div>`;
+}
+
+/* ---- detail ---- */
+function openMeet(id){
+  const m=M(id);if(!m)return;const ed=canEditM(m),lead=isLead(S.me);
+  const sec=U(m.secretaryId),ch=U(m.chairId),pres=m.attendees.filter(a=>a.status==="present").length;
+  const act=[];
+  if(ed&&m.status==="planned")act.push(`<button class="btn ok" data-act="mstat" data-id="${id}" data-s="done">✔ Đánh dấu đã họp</button><button class="btn" data-act="mremind" data-id="${id}">🔔 Nhắc họp</button>`);
+  if(ed&&m.status==="done")act.push(`<button class="btn" data-act="mstat" data-id="${id}" data-s="planned">↩ Mở lại</button>`);
+  if(ed&&m.status!=="cancelled")act.push(`<button class="btn" data-act="mstat" data-id="${id}" data-s="cancelled">Hủy họp</button>`);
+  if(ed&&m.status==="cancelled")act.push(`<button class="btn" data-act="mstat" data-id="${id}" data-s="planned">Khôi phục</button>`);
+  act.push(`<button class="btn" data-act="mprint" data-id="${id}">🖨 In biên bản</button>`);
+  if(ed)act.push(`<button class="btn" data-act="editmeet" data-id="${id}">✎ Sửa</button>`);
+  if(isHead(S.me)||m.createdBy===S.me.id)act.push(`<button class="btn danger" data-act="delmeet" data-id="${id}">Xóa</button>`);
+  const pending=m.actions.filter(a=>!a.taskId&&a.assigneeId&&a.due).length;
+  modal(`${mhead(esc(m.title),`<div style="margin-top:6px;font-weight:400;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px"><span style="color:var(--muted)">${m.code}</span>${mbadge(m.status)}<span class="tag">${MTYPE[m.type]}</span></div>`)}
+  <div class="m-b">
+   <div class="meta-grid"><div><small>Thời gian</small><b>${fmt(m.date)}</b> · ${mTime(m)}</div><div><small>Địa điểm</small>${esc(m.place||"—")}</div><div><small>Tài liệu</small>${m.link?`<a href="${esc(m.link)}" target="_blank" rel="noopener">Mở liên kết</a>`:"—"}</div>
+   <div><small>Chủ trì</small>${person(ch)}</div><div><small>Thư ký</small>${person(sec)}</div><div><small>Thành phần dự họp</small>${m.attendees.length} người${m.status==="done"?` · ${pres} có mặt (${Math.round(pres/m.attendees.length*100)}%)`:""}</div></div>
+   <div class="sec"><h4>Chương trình / nội dung cuộc họp</h4>${m.agenda.length?`<ol style="margin:0;padding-left:20px">${m.agenda.map(a=>`<li style="margin-bottom:3px">${esc(a.text)}</li>`).join("")}</ol>`:'<div style="color:var(--muted)">Chưa có chương trình</div>'}</div>
+   <div class="sec"><h4>Diễn biến, ý kiến thảo luận</h4>${ed?`<textarea id="m_content" rows="5" placeholder="Ghi nội dung các ý kiến phát biểu, thảo luận…">${esc(m.content||"")}</textarea>`:`<div style="white-space:pre-wrap">${esc(m.content||"—")}</div>`}</div>
+   <div class="sec"><h4>Kết luận của chủ trì</h4>${ed?`<textarea id="m_concl" rows="4" placeholder="Các kết luận, chỉ đạo…">${esc(m.conclusion||"")}</textarea>`:`<div style="white-space:pre-wrap">${esc(m.conclusion||"—")}</div>`}
+     ${ed?`<div style="margin-top:8px"><button class="btn sm pri" data-act="msavec" data-id="${id}">💾 Lưu nội dung & kết luận</button></div>`:""}</div>
+   <div class="sec"><h4>Điểm danh &amp; thành phần dự họp</h4><div class="scroll-x"><table class="tbl"><thead><tr><th>Họ tên</th><th>Chức vụ</th><th>Tham dự</th></tr></thead><tbody>
+    ${m.attendees.map(a=>{const u=U(a.uid);return `<tr><td>${person(u)}</td><td>${esc(u?.title||"")}</td><td>${ed?`<select data-act="matt" data-id="${id}" data-u="${a.uid}" style="width:auto;min-width:140px">${Object.entries(ATT).map(([k,v])=>`<option value="${k}" ${a.status===k?"selected":""}>${v[0]}</option>`).join("")}</select>`:abadge(a.status)}</td></tr>`}).join("")}</tbody></table></div></div>
+   <div class="sec"><h4>Nhiệm vụ giao sau cuộc họp (${m.actions.length})${lead&&pending?`<button class="btn sm ok" style="margin-left:10px" data-act="mtaskall" data-id="${id}">Tạo ${pending} nhiệm vụ</button>`:""}</h4>
+    ${m.actions.length?`<div class="scroll-x"><table class="tbl"><thead><tr><th>Nội dung</th><th>Người thực hiện</th><th>Hạn</th><th>Nhiệm vụ</th></tr></thead><tbody>${m.actions.map(a=>{const t=a.taskId?T(a.taskId):null;return `<tr><td>${esc(a.text)}</td><td>${person(U(a.assigneeId))}</td><td>${fmt(a.due)}</td><td>${t?`<a style="cursor:pointer;color:var(--brand);font-weight:700" data-act="open" data-id="${t.id}">${t.code}</a> ${badge(eff(t))}`:(lead&&a.assigneeId&&a.due?`<button class="btn sm" data-act="mtask" data-id="${id}" data-a="${a.id}">+ Tạo nhiệm vụ</button>`:'<span style="color:var(--muted)">Chưa giao</span>')}</td></tr>`}).join("")}</tbody></table></div>`:'<div style="color:var(--muted)">Chưa có nhiệm vụ nào – thêm trong “Sửa”</div>'}</div>
+  </div><div class="m-f">${act.join("")}</div>`,true);
+}
+
+/* ---- form ---- */
+function actRow(a={}){
+  return `<div class="arow" style="display:grid;grid-template-columns:1fr 150px 140px auto;gap:8px;margin-bottom:8px;align-items:center"><input type="text" class="a_t" placeholder="Nội dung nhiệm vụ…" value="${esc(a.text||"")}">
+   <select class="a_u"><option value="">— Người thực hiện —</option>${members().map(u=>`<option value="${u.id}" ${u.id===a.assigneeId?"selected":""}>${esc(shortName(u.name))}</option>`).join("")}</select>
+   <input type="date" class="a_d" value="${a.due||""}"><button type="button" class="btn sm danger" data-act="mfdel" title="Xóa">✕</button><input type="hidden" class="a_id" value="${a.id||""}"><input type="hidden" class="a_tk" value="${a.taskId||""}"></div>`;
+}
+function meetForm(id){
+  const m=id?M(id):null,heads_=DB.users.filter(u=>u.active&&(u.role==="head"||u.role==="admin"));
+  const chair=m?.chairId||(heads_[0]?.id),secr=m?.secretaryId||(U("u_luyen")?"u_luyen":members().find(u=>u.role==="staff")?.id);
+  const att=m?m.attendees.map(a=>a.uid):members().map(u=>u.id);
+  modal(`${mhead(m?"Sửa cuộc họp":"Tạo cuộc họp mới")}<div class="m-b">
+   <div class="field"><label class="f">Tên cuộc họp *</label><input type="text" id="mf_t" value="${esc(m?.title||"")}"></div>
+   <div class="row"><div class="field"><label class="f">Loại cuộc họp</label><select id="mf_ty">${Object.entries(MTYPE).map(([k,v])=>`<option value="${k}" ${(m?.type||"weekly")===k?"selected":""}>${v}</option>`).join("")}</select></div>
+   <div class="field"><label class="f">Địa điểm</label><input type="text" id="mf_p" value="${esc(m?.place||"")}" placeholder="Phòng họp…"></div></div>
+   <div class="row"><div class="field"><label class="f">Ngày họp *</label><input type="date" id="mf_d" value="${m?.date||addDays(today(),1)}"></div>
+   <div class="field"><label class="f">Bắt đầu</label><input type="time" id="mf_s" value="${m?.start||"08:00"}" style="width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface)"></div>
+   <div class="field"><label class="f">Kết thúc</label><input type="time" id="mf_e" value="${m?.end||"10:00"}" style="width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface)"></div></div>
+   <div class="row"><div class="field"><label class="f">Chủ trì</label><select id="mf_c">${DB.users.filter(u=>u.active).map(u=>`<option value="${u.id}" ${u.id===chair?"selected":""}>${esc(shortName(u.name))} – ${esc(u.title)}</option>`).join("")}</select></div>
+   <div class="field"><label class="f">Thư ký (ghi biên bản)</label><select id="mf_sec">${DB.users.filter(u=>u.active).map(u=>`<option value="${u.id}" ${u.id===secr?"selected":""}>${esc(shortName(u.name))}</option>`).join("")}</select></div></div>
+   <div class="field"><label class="f">Thành phần dự họp</label><div class="ms" id="mf_att">${DB.users.filter(u=>u.active).map(u=>`<label><input type="checkbox" value="${u.id}" ${att.includes(u.id)?"checked":""}>${esc(shortName(u.name))}</label>`).join("")}</div>
+     <div style="margin-top:6px"><button type="button" class="btn sm" data-act="mfall" data-v="1">Chọn tất cả</button> <button type="button" class="btn sm" data-act="mfall" data-v="0">Bỏ chọn</button></div></div>
+   <div class="field"><label class="f">Chương trình họp (mỗi dòng một nội dung)</label><textarea id="mf_ag" rows="4">${esc((m?.agenda||[]).map(a=>a.text).join("\n"))}</textarea></div>
+   <div class="field"><label class="f">Diễn biến, ý kiến thảo luận</label><textarea id="mf_ct" rows="4">${esc(m?.content||"")}</textarea></div>
+   <div class="field"><label class="f">Kết luận của chủ trì</label><textarea id="mf_cc" rows="3">${esc(m?.conclusion||"")}</textarea></div>
+   <div class="field"><label class="f">Nhiệm vụ giao sau cuộc họp</label><div id="mf_acts">${(m?.actions||[]).map(actRow).join("")}</div><button type="button" class="btn sm" data-act="mfadd">${icon("plus")}Thêm nhiệm vụ</button></div>
+   <div class="field"><label class="f">Liên kết tài liệu họp</label><input type="text" id="mf_l" value="${esc(m?.link||"")}" placeholder="https://…"></div></div>
+   <div class="m-f"><button class="btn" data-act="closem">Hủy</button><button class="btn pri" id="mfOk">${m?"Lưu thay đổi":"Tạo cuộc họp"}</button></div>`,true);
+  $("#mfOk").onclick=()=>{
+    const title=$("#mf_t").value.trim(),date=$("#mf_d").value;if(!title)return toast("Vui lòng nhập tên cuộc họp");if(!date)return toast("Vui lòng chọn ngày họp");
+    const ids=$$("#mf_att input:checked").map(i=>i.value);if(!ids.length)return toast("Chọn ít nhất một người dự họp");
+    const old=m?Object.fromEntries(m.attendees.map(a=>[a.uid,a.status])):{};
+    const actions=$$("#mf_acts .arow").map(r=>({id:$(".a_id",r).value||uid(),text:$(".a_t",r).value.trim(),assigneeId:$(".a_u",r).value,due:$(".a_d",r).value,priority:"mid",taskId:$(".a_tk",r).value||null})).filter(a=>a.text);
+    const prev=m?Object.fromEntries(m.actions.map(a=>[a.id,a])):{};actions.forEach(a=>{if(prev[a.id])a.priority=prev[a.id].priority});
+    const data={title,type:$("#mf_ty").value,place:$("#mf_p").value.trim(),date,start:$("#mf_s").value,end:$("#mf_e").value,chairId:$("#mf_c").value,secretaryId:$("#mf_sec").value,
+      attendees:ids.map(u=>({uid:u,status:old[u]||"invited"})),agenda:$("#mf_ag").value.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{const f=(m?.agenda||[]).find(a=>a.text===x);return {id:f?.id||uid(),text:x}}),
+      content:$("#mf_ct").value.trim(),conclusion:$("#mf_cc").value.trim(),actions,link:$("#mf_l").value.trim()};
+    if(m){Object.assign(m,data);toast("Đã lưu cuộc họp")}
+    else{DB.meetings=DB.meetings||[];const code="CH-"+String(Math.max(0,...DB.meetings.map(x=>+x.code.slice(3)))+1).padStart(4,"0");
+      const nm={id:uid(),code,...data,status:"planned",createdBy:S.me.id,createdAt:nowStr()};DB.meetings.push(nm);
+      notify(ids,`Mời họp: ${title} – ${fmt(date)} ${data.start} tại ${data.place||"—"}`,null);toast("Đã tạo cuộc họp, đã gửi thông báo mời họp")}
+    save();closeModal();render();
+  };
+}
+function createTaskFromAction(m,a){
+  if(a.taskId||!a.assigneeId||!a.due)return null;
+  const as=U(a.assigneeId);if(!as)return null;
+  const code="NV-"+String(Math.max(0,...DB.tasks.map(x=>+x.code.slice(3)))+1).padStart(4,"0");
+  const t={id:uid(),code,title:a.text,desc:`Giao từ cuộc họp ${m.code}: ${m.title} (${fmt(m.date)})`,field:(as.duties&&as.duties[0])||"Khác",assigneeId:a.assigneeId,collab:[],createdBy:S.me.id,createdAt:nowStr(),
+    startDate:today(),due:a.due,priority:a.priority||"mid",status:"new",progress:0,weight:1,checklist:[],comments:[{id:uid(),uid:S.me.id,sys:true,text:`Giao nhiệm vụ từ cuộc họp ${m.code}`,at:nowStr()}],link:"",submittedAt:null,rating:null,fb:"",reworkCount:0,meetingId:m.id};
+  DB.tasks.push(t);a.taskId=t.id;notify(a.assigneeId,`Nhiệm vụ mới từ cuộc họp ${m.code}: ${a.text} (hạn ${fmt(a.due)})`,t.id);return t;
+}
+/* ---- print minutes ---- */
+function printMeet(id){
+  const m=M(id),ch=U(m.chairId),sec=U(m.secretaryId),org=DB.settings.orgName.toUpperCase();
+  const nl=t=>esc(t||"").replace(/\n/g,"<br>");
+  let el=$("#printArea");if(!el){el=document.createElement("div");el.id="printArea";document.body.appendChild(el)}
+  el.innerHTML=`<div style="font-family:'Times New Roman',serif;font-size:14px;line-height:1.5;color:#000;max-width:780px;margin:0 auto">
+   <div style="text-align:center"><b>${esc(org)}</b><br><b style="font-size:18px">BIÊN BẢN CUỘC HỌP</b><br><i>${esc(m.title)}</i><br>Số: ${m.code}</div><hr>
+   <p><b>Thời gian:</b> ${esc(mTime(m))}, ngày ${fmt(m.date)}<br><b>Địa điểm:</b> ${esc(m.place||"—")}<br><b>Chủ trì:</b> ${esc(ch?.name||"—")} – ${esc(ch?.title||"")}<br><b>Thư ký:</b> ${esc(sec?.name||"—")}</p>
+   <p><b>I. Thành phần tham dự</b> (${m.attendees.filter(a=>a.status==="present").length}/${m.attendees.length} có mặt)</p>
+   <table style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><tr><th>TT</th><th>Họ và tên</th><th>Chức vụ</th><th>Tham dự</th></tr>${m.attendees.map((a,i)=>{const u=U(a.uid);return `<tr><td align="center">${i+1}</td><td>${esc(u?.name||"")}</td><td>${esc(u?.title||"")}</td><td>${ATT[a.status][0]}</td></tr>`}).join("")}</table>
+   <p><b>II. Chương trình họp</b></p><ol>${m.agenda.map(a=>`<li>${esc(a.text)}</li>`).join("")||"<li>—</li>"}</ol>
+   <p><b>III. Diễn biến cuộc họp</b></p><p>${nl(m.content)||"—"}</p>
+   <p><b>IV. Kết luận</b></p><p>${nl(m.conclusion)||"—"}</p>
+   <p><b>V. Nhiệm vụ giao</b></p><table style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><tr><th>TT</th><th>Nội dung</th><th>Người thực hiện</th><th>Hạn</th></tr>${m.actions.map((a,i)=>`<tr><td align="center">${i+1}</td><td>${esc(a.text)}</td><td>${esc(U(a.assigneeId)?.name||"—")}</td><td>${fmt(a.due)}</td></tr>`).join("")||'<tr><td colspan="4" align="center">—</td></tr>'}</table>
+   <table style="width:100%;margin-top:34px;text-align:center"><tr><td><b>THƯ KÝ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br>${esc(sec?.name||"")}</td><td><b>CHỦ TRÌ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br>${esc(ch?.name||"")}</td></tr></table></div>`;
+  document.body.classList.add("printing");
+  const done=()=>{document.body.classList.remove("printing");window.removeEventListener("afterprint",done)};
+  window.addEventListener("afterprint",done);setTimeout(()=>window.print(),80);
+}
+/* ---- events (delegated) ---- */
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,d=el.dataset,id=d.id;
+  switch(a){
+    case"openmeet":openMeet(id);break;
+    case"newmeet":meetForm();break;
+    case"editmeet":meetForm(id);break;
+    case"mclear":S.mq=S.mStatus=S.mType=S.mMonth="";render();break;
+    case"mfadd":$("#mf_acts").insertAdjacentHTML("beforeend",actRow());break;
+    case"mfdel":el.closest(".arow").remove();break;
+    case"mfall":$$("#mf_att input").forEach(i=>i.checked=d.v==="1");break;
+    case"mstat":{const m=M(id);m.status=d.s;if(d.s==="done"&&m.attendees.every(x=>x.status==="invited"))m.attendees.forEach(x=>x.status="present");
+      save();render();openMeet(id);toast(d.s==="done"?"Đã đánh dấu cuộc họp đã diễn ra – hãy rà soát điểm danh":"Đã cập nhật trạng thái");break}
+    case"msavec":{const m=M(id);m.content=$("#m_content").value.trim();m.conclusion=$("#m_concl").value.trim();save();toast("Đã lưu nội dung & kết luận");break}
+    case"mremind":{const m=M(id);notify(m.attendees.map(x=>x.uid),`🔔 Nhắc họp: ${m.title} – ${fmt(m.date)} ${m.start} tại ${m.place||"—"}`,null);save();toast("Đã gửi nhắc họp");break}
+    case"mtask":{const m=M(id),ac=m.actions.find(x=>x.id===d.a),t=createTaskFromAction(m,ac);if(t){save();render();openMeet(id);toast("Đã tạo nhiệm vụ "+t.code)}break}
+    case"mtaskall":{const m=M(id);let n=0;m.actions.forEach(x=>{if(createTaskFromAction(m,x))n++});save();render();openMeet(id);toast(`Đã tạo ${n} nhiệm vụ`);break}
+    case"mprint":printMeet(id);break;
+    case"delmeet":confirmBox("Xóa cuộc họp này? Các nhiệm vụ đã tạo từ cuộc họp vẫn được giữ lại.",()=>{DB.meetings=DB.meetings.filter(x=>x.id!==id);save();render();toast("Đã xóa cuộc họp")},"Xóa");break;
+    case"mexport":{const rows=[["Mã","Tên cuộc họp","Loại","Ngày","Bắt đầu","Kết thúc","Địa điểm","Chủ trì","Thư ký","Trạng thái","Số người dự","Có mặt","Số nhiệm vụ giao","Kết luận"],...myMeets().map(m=>[m.code,m.title,MTYPE[m.type],fmt(m.date),m.start,m.end,m.place,U(m.chairId)?.name,U(m.secretaryId)?.name,MSTAT[m.status].l,m.attendees.length,m.attendees.filter(x=>x.status==="present").length,m.actions.length,m.conclusion])];download(`cuoc-hop-${today()}.csv`,csv(rows),"text/csv");break}
+  }
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="mst"){S.mStatus=t.value;render()}if(t.id==="mty"){S.mType=t.value;render()}if(t.id==="mmo"){S.mMonth=t.value;render()}
+  if(t.dataset&&t.dataset.act==="matt"){const m=M(t.dataset.id),a=m.attendees.find(x=>x.uid===t.dataset.u);a.status=t.value;save();toast("Đã cập nhật điểm danh")}
+});
+document.addEventListener("input",e=>{if(e.target.id==="mq"){S.mq=e.target.value;const p=e.target.selectionStart;render();const n=$("#mq");n.focus();n.setSelectionRange(p,p)}});
 
 /* ============ SETTINGS ============ */
 function pgSettings(){
@@ -1240,7 +1449,7 @@ document.addEventListener("click",e=>{
     case"lockuser":{const u=U(d.u);u.active=!u.active;log(`${u.active?"Mở khóa":"Khóa"} tài khoản ${u.name}`);save();render();break}
     case"perfdetail":perfDetail(d.u);break;
     case"exportcsv":{const rows=[["Mã","Nhiệm vụ","Lĩnh vực","Người thực hiện","Người giao","Bắt đầu","Hạn","Ưu tiên","Trạng thái","Tiến độ %","Đánh giá","Nhận xét"],...filtered().map(t=>[t.code,t.title,t.field,U(t.assigneeId)?.name,U(t.createdBy)?.name,fmt(t.startDate),fmt(t.due),PRIO[t.priority].l,STATUS[eff(t)].l,t.progress,t.rating||"",t.fb])];download(`nhiem-vu-${today()}.csv`,csv(rows),"text/csv");break}
-    case"exportperf":{const ts=DB.tasks.filter(inPeriod);const rows=[["Họ tên","Chức vụ","Số việc giao","Hoàn thành","Quá hạn","% Hoàn thành","% Đúng hạn","Chất lượng TB","Điểm","Xếp loại"],...members().map(u=>{const p=perf(u.id,ts);return [u.name,u.title,p.total,p.done,p.od,pct(p.completion),pct(p.onTime),p.avg?p.avg.toFixed(1):"",p.score??"",p.rank]})];download(`hieu-suat-${S.period}-${today()}.csv`,csv(rows),"text/csv");break}
+    case"exportperf":{const ts=DB.tasks.filter(inPeriod);const rows=[["Họ tên","Chức vụ","Số việc giao","Hoàn thành","Quá hạn","% Hoàn thành","% Đúng hạn","Chất lượng TB","Điểm","Xếp loại"],...members().map(u=>{const p=perf(u.id,ts);return [u.name,u.title,p.total,p.done,p.od,pct(p.completion),pct(p.onTime),p.avg?p.avg.toFixed(1):"",p.score??"",p.rank]})];download(`danh-gia-hieu-suat-KPIs-${S.period}-${today()}.csv`,csv(rows),"text/csv");break}
     case"saveprofile":S.me.phone=$("#sp_p").value.trim();S.me.email=$("#sp_e").value.trim();save();toast("Đã lưu thông tin");break;
     case"changepw":{const o=$("#pw0").value,n=$("#pw1").value;if(S.me.pass!==hash(o))return toast("Mật khẩu hiện tại không đúng");if(n.length<6)return toast("Mật khẩu mới tối thiểu 6 ký tự");if(n!==$("#pw2").value)return toast("Nhập lại mật khẩu không khớp");S.me.pass=hash(n);log("Đổi mật khẩu");save();toast("Đã đổi mật khẩu");render();break}
     case"backup":download(`backup-nhiemvu-${today()}.json`,JSON.stringify(DB),"application/json");break;
